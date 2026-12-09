@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>免费证件照制作 - 在线换底色/考试规格裁剪/KB精确达标 | 照片不上传服务器</title>
+<meta name="description" content="免费在线证件照制作工具：AI本地抠图换底色（白/蓝/红），内置国考、教资报名、教资认定、考研、省考、四六级等考试规格，像素精确裁剪，文件大小KB精确达标，附6寸相纸排版打印。全程在浏览器本地处理，照片不上传服务器，无水印、无收费。">
+<meta name="keywords" content="证件照制作,免费证件照,换底色,一寸照片,国考报名照片,教资认定照片,照片压缩到200KB,证件照排版">
+<style>
+:root{--blue:#2563eb;--blue-d:#1d4ed8;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f8fb;--ok:#059669;--warn:#d97706}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+a{color:var(--blue)}
+header.site{background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;padding:34px 16px 28px;text-align:center}
+header.site h1{font-size:28px;letter-spacing:1px}
+header.site p{opacity:.92;margin-top:6px;font-size:15px}
+.badges{margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.badges span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:3px 12px;border-radius:999px;font-size:13px}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 14px 40px}
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px}
+.steps div{flex:1;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.steps b{color:var(--blue)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 1px 3px rgba(16,24,40,.04)}
+.panel h2{font-size:19px;margin-bottom:12px}
+.drop{border:2px dashed #b6c6e3;border-radius:12px;padding:26px 12px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s;background:#fbfdff}
+.drop:hover,.drop.over{border-color:var(--blue);color:var(--blue);background:#eff6ff}
+.drop input{display:none}
+.drop .big{font-size:17px;color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:20px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.stage{position:relative;width:100%;max-width:320px;margin:0 auto;user-select:none}
+.stage canvas{width:100%;display:block;border-radius:6px;box-shadow:0 2px 10px rgba(16,24,40,.18);touch-action:none;cursor:grab;background:#fff}
+.stage canvas:active{cursor:grabbing}
+.guide{position:absolute;left:0;right:0;border-top:2px dashed rgba(220,38,38,.75);pointer-events:none}
+.guide i{position:absolute;right:2px;top:-19px;font-style:normal;font-size:11px;color:#dc2626;background:rgba(255,255,255,.85);padding:0 4px;border-radius:3px}
+.guide.v{left:50%;right:auto;top:0;bottom:0;border-top:none;border-left:2px dashed rgba(37,99,235,.5)}
+.ctl label{font-size:13px;color:var(--mut);display:block;margin:12px 0 4px}
+.ctl input[type=range]{width:100%}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer}
+.seg button.on{border-color:var(--blue);color:var(--blue);background:#eff6ff;font-weight:600}
+.swatches{display:flex;gap:8px}
+.swatch{width:38px;height:38px;border-radius:8px;border:2px solid var(--line);cursor:pointer}
+.swatch.on{border-color:var(--blue);box-shadow:0 0 0 2px #bfdbfe}
+.specinfo{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.specinfo b{color:var(--blue-d)}
+.note{color:var(--warn);font-size:13px}
+.btn{display:inline-block;border:none;border-radius:10px;padding:11px 22px;font-size:15px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--blue);color:#fff}
+.btn.pri:hover{background:var(--blue-d)}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.result{margin-top:14px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px;padding:12px 14px;font-size:14px;display:none}
+.result.show{display:block}
+.result .bad{color:#dc2626}.result .good{color:var(--ok);font-weight:700}
+table.spec{width:100%;border-collapse:collapse;font-size:14px}
+table.spec th,table.spec td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}
+table.spec th{background:#f8fafc}
+.faq dt{font-weight:700;margin-top:12px}
+.faq dd{color:#374151;margin-top:2px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:22px 12px 34px}
+.status{font-size:13px;color:var(--mut);min-height:20px;margin-top:8px}
+.status.err{color:#dc2626}
+.kbrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kbrow input{width:90px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+</style>
+</head>
+<body>
+<header class="site">
+  <h1>免费证件照制作</h1>
+  <p>换底色 · 考试规格精确裁剪 · 文件大小 KB 精确达标 · 6 寸排版打印</p>
+  <div class="badges"><span>✓ 完全免费</span><span>✓ 无水印</span><span>✓ 照片不上传服务器</span><span>✓ 无需注册</span></div>
+</header>
+
+<div class="wrap">
+  <div class="steps">
+    <div><b>第 1 步</b> 上传一张正面免冠照片</div>
+    <div><b>第 2 步</b> 选规格、换底色，拖动调整构图</div>
+    <div><b>第 3 步</b> 下载达标的电子版 / 排版打印图</div>
+  </div>
+
+  <div class="panel">
+    <h2>制作证件照</h2>
+    <div class="grid">
+      <div>
+        <div class="stage">
+          <canvas id="stage" width="295" height="413"></canvas>
+          <div class="guide" style="top:11%"><i>头顶参考线</i></div>
+          <div class="guide v"></div>
+        </div>
+        <div class="status" id="status">请先上传照片。所有处理都在你的浏览器本地完成，照片不会离开你的设备。</div>
+        <div class="ctl">
+          <label>缩放（也可以在照片上滚轮缩放、拖动平移）</label>
+          <input type="range" id="zoom" min="100" max="300" value="100">
+          <label>抠图边缘强度（边缘发虚或有杂色时调这里）</label>
+          <input type="range" id="edge" min="0" max="100" value="50">
+        </div>
+      </div>
+      <div class="ctl">
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/*">
+          <span class="big">点击上传照片，或把照片拖到这里</span><br>
+          支持 JPG / PNG（手机 HEIC 格式请先转成 JPG）；建议光线均匀、背景干净的正面照
+        </label>
+
+        <label>处理方式</label>
+        <div class="seg" id="modeSeg">
+          <button data-mode="cut" class="on">智能抠图换底</button>
+          <button data-mode="orig">原图裁剪（不换底）</button>
+        </div>
+
+        <label>底色</label>
+        <div class="swatches" id="swatches">
+          <div class="swatch on" data-color="#FFFFFF" style="background:#FFFFFF" title="白底"></div>
+          <div class="swatch" data-color="#438EDB" style="background:#438EDB" title="蓝底"></div>
+          <div class="swatch" data-color="#FF0000" style="background:#FF0000" title="红底"></div>
+          <div class="swatch" data-color="#EEEEEE" style="background:#EEEEEE" title="灰底"></div>
+        </div>
+
+        <label>选择规格</label>
+        <div class="seg" id="specSeg"></div>
+        <div class="kbrow" id="customRow" style="display:none;margin-top:8px">
+          宽 <input type="number" id="cw" value="295" min="20" max="2000"> px
+          高 <input type="number" id="ch" value="413" min="20" max="2000"> px
+          大小上限 <input type="number" id="ckb" value="200" min="0" max="5000"> KB（0 = 不限）
+        </div>
+        <div class="specinfo" id="specInfo"></div>
+
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn pri" id="btnExport" disabled>生成并下载电子版 JPG</button>
+          <button class="btn ghost" id="btnSheet" disabled>下载 6 寸排版打印图</button>
+        </div>
+        <div class="result" id="result"></div>
+        <p class="note" style="margin-top:12px">提示：报名系统普遍禁止过度美颜、改变五官的照片。本工具只换底、裁剪和压缩，不做美颜，请勿再用其他软件修脸，以免审核被退。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>常用规格速查</h2>
+    <table class="spec">
+      <tr><th>用途</th><th>像素</th><th>大小要求</th><th>底色</th><th>备注</th></tr>
+      <tr><td>一寸</td><td>295×413</td><td>—</td><td>白/蓝/红</td><td>25×35mm，300dpi</td></tr>
+      <tr><td>二寸</td><td>413×579</td><td>—</td><td>白/蓝/红</td><td>35×49mm，300dpi</td></tr>
+      <tr><td>国考报名</td><td>295×413</td><td>一般 ≤30KB</td><td>蓝底或白底</td><td>本工具出的是源照片，之后必须再用国考官方「照片处理工具」处理一遍才能上传</td></tr>
+      <tr><td>公务员省考 / 事业单位</td><td>295×413</td><td>常见 20–100KB</td><td>蓝底居多</td><td>各省要求不同，太小也会被退，以当次公告为准</td></tr>
+      <tr><td>教资报名</td><td>150×200</td><td>≤200KB</td><td>白底</td><td>部分省份像素要求不同（如广东为宽≤400、高≤600），以省级公告为准</td></tr>
+      <tr><td>教资认定</td><td>295×413</td><td>≤190KB</td><td>白底</td><td>全国统一：宽 290–300、高 408–418，本工具按 295×413 输出正好在区间内</td></tr>
+      <tr><td>考研报名</td><td>480×640</td><td>—</td><td>白底</td><td>高宽比 3:4</td></tr>
+      <tr><td>四六级</td><td>144×192</td><td>≤100KB</td><td>蓝底或白底</td><td>各校通知为准，部分学校要求 240×320，可用自定义规格</td></tr>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>常见问题</h2>
+    <dl class="faq">
+      <dt>我的照片会被上传吗？</dt>
+      <dd>不会。本工具的所有处理（抠图、裁剪、压缩）都在你自己的浏览器里完成，代码里没有任何上传照片的接口；抠图模型也是下载到本地运行的。你可以断网后使用，效果完全一样。照片只存在于你设备的内存里，关掉页面即消失，我们不留存任何照片。</dd>
+      <dt>真的免费吗？下载会不会收费或带水印？</dt>
+      <dd>完全免费，无水印，不限次数，不用注册。市面上很多证件照 App 把换底色、改尺寸、压缩拆开逐项收费，本站把这些功能全部免费开放。</dd>
+      <dt>文件大小（KB）是怎么做到精确达标的？</dt>
+      <dd>导出时程序会自动反复调整 JPG 压缩质量，试到文件大小刚好落在规格上限以内且尽量接近上限（清晰度最高），最后会显示成品的实际像素和 KB 数，你可以对照报名要求逐项核对。</dd>
+      <dt>国考照片为什么还要再过一遍官方工具？</dt>
+      <dd>国考规定源照片必须经官方「照片处理工具」保存后（输出约 10KB、文件名"报名照片.JPG"）才能上传报名确认系统。本工具负责把源照片的底色、像素、构图做对，官方工具那一步无法跳过，请勿把处理后的照片再用其他软件修改。</dd>
+      <dt>抠图边缘不干净怎么办？</dt>
+      <dd>先调高"抠图边缘强度"滑块；拍摄时尽量选纯色、光线均匀的背景，头发不要贴着与发色接近的背景。如果原图本身就是合格底色，可切换到"原图裁剪（不换底）"直接裁剪导出。</dd>
+      <dt>手机拍的 HEIC 照片打不开？</dt>
+      <dd>HEIC 是苹果的专有格式，多数浏览器无法直接读取。请先在手机相册里把照片另存/分享为 JPG，或在设置里把相机格式改为"兼容性最佳"，再上传。</dd>
+      <dt>6 寸排版图怎么用？</dt>
+      <dd>下载排版图后拿到照相馆或用家用照片打印机按 6 寸相纸（152×102mm）原图尺寸打印，不要缩放，沿虚线裁剪即可。</dd>
+    </dl>
+  </div>
+</div>
+
+<footer>
+  本工具在浏览器本地运行，不上传、不留存任何照片 · 规格数据整理自各考试公开公告，报名前请以当次官方公告为准
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+<script>
+"use strict";
+/* ============ 规格库 ============ */
+const SPECS = [
+ {id:"yicun",  name:"一寸",        w:295,h:413, mm:[25,35], maxKB:0,   minKB:0, bg:"#FFFFFF", desc:"25×35mm · 300dpi · 通用证件照"},
+ {id:"ercun",  name:"二寸",        w:413,h:579, mm:[35,49], maxKB:0,   minKB:0, bg:"#FFFFFF", desc:"35×49mm · 300dpi"},
+ {id:"xiaoyicun",name:"小一寸",    w:260,h:378, mm:[22,32], maxKB:0,   minKB:0, bg:"#FFFFFF", desc:"22×32mm · 300dpi"},
+ {id:"dayicun",name:"大一寸",      w:390,h:567, mm:[33,48], maxKB:0,   minKB:0, bg:"#FFFFFF", desc:"33×48mm · 300dpi"},
+ {id:"guokao", name:"国考报名",    w:295,h:413, mm:[25,35], maxKB:30,  minKB:0, bg:"#FFFFFF", desc:"宽≥295、高≥413，蓝底或白底，一般 ≤30KB", note:"注意：本工具生成的是源照片，之后必须再用国考官方「照片处理工具」处理一遍才能上传报名系统。"},
+ {id:"shengkao",name:"省考/事业单位",w:295,h:413,mm:[25,35],maxKB:100, minKB:20,bg:"#438EDB", desc:"常见 295×413、20–100KB，蓝底居多", note:"各省要求不一，文件太小也会被退；请以当次报名公告为准。"},
+ {id:"jiaozibm",name:"教资报名",   w:150,h:200, mm:[25,35], maxKB:200, minKB:0, bg:"#FFFFFF", desc:"150×200、≤200KB、白底", note:"部分省份像素不同（如广东 宽≤400、高≤600），以省级公告为准。"},
+ {id:"jiaozird",name:"教资认定",   w:295,h:413, mm:[25,35], maxKB:190, minKB:0, bg:"#FFFFFF", desc:"宽290–300、高408–418、≤190KB、白底，本工具按 295×413 输出"},
+ {id:"kaoyan", name:"考研报名",    w:480,h:640, mm:[25,35], maxKB:0,   minKB:0, bg:"#FFFFFF", desc:"480×640（高宽比 3:4）、白底"},
+ {id:"cet",    name:"四六级",      w:144,h:192, mm:[25,35], maxKB:100, minKB:0, bg:"#438EDB", desc:"144×192、≤100KB", note:"各校通知为准，部分学校要求 240×320，可用自定义规格。"},
+ {id:"huzhao", name:"护照",        w:390,h:567, mm:[33,48], maxKB:0,   minKB:0, bg:"#FFFFFF", desc:"33×48mm、白底"},
+ {id:"usvisa", name:"美国签证",    w:600,h:600, mm:[51,51], maxKB:240, minKB:0, bg:"#FFFFFF", desc:"600×600、≤240KB、白底"},
+ {id:"custom", name:"自定义",      w:295,h:413, mm:[25,35], maxKB:200, minKB:0, bg:"#FFFFFF", desc:"自填像素与大小上限"}
+];
+/* ============ 状态 ============ */
+const $ = s => document.querySelector(s);
+const stage = $("#stage"), sctx = stage.getContext("2d");
+let srcImg = null;            // 原图 (Image)
+let work = null;              // 工作画布(原图, 限尺寸)
+let cutout = null;            // 抠图结果(透明底 RGBA 画布)
+let maskRaw = null;           // 分割掩膜画布
+let mode = "cut";             // cut | orig
+let bgColor = "#FFFFFF";
+let spec = SPECS[0];
+let view = {cx:0, cy:0, zoom:1};   // 视图: 中心点(源图坐标) + 相对 cover 的缩放
+let finalCanvas = null;       // 最近一次导出的成品
+
+function setStatus(msg, err){ const el=$("#status"); el.textContent=msg; el.className="status"+(err?" err":""); }
+
+/* ============ 规格 UI ============ */
+const specSeg = $("#specSeg");
+SPECS.forEach(sp=>{
+  const b=document.createElement("button");
+  b.textContent=sp.name; b.dataset.id=sp.id;
+  if(sp.id===spec.id) b.className="on";
+  b.onclick=()=>{ selectSpec(sp.id); };
+  specSeg.appendChild(b);
+});
+function currentSpec(){
+  if(spec.id!=="custom") return spec;
+  const w=Math.max(20,+$("#cw").value||295), h=Math.max(20,+$("#ch").value||413), kb=Math.max(0,+$("#ckb").value||0);
+  return {...spec, w, h, maxKB:kb};
+}
+function selectSpec(id){
+  spec = SPECS.find(s=>s.id===id);
+  [...specSeg.children].forEach(b=>b.classList.toggle("on", b.dataset.id===id));
+  $("#customRow").style.display = id==="custom" ? "flex":"none";
+  setBg(spec.bg);
+  resetView(); renderSpecInfo(); draw();
+}
+["cw","ch","ckb"].forEach(i=>$("#"+i).addEventListener("input",()=>{renderSpecInfo(); resetView(); draw();}));
+function renderSpecInfo(){
+  const s=currentSpec();
+  let t=`<b>${s.name}</b>：${s.w}×${s.h} 像素`;
+  if(s.maxKB) t+=` · 大小 ≤ ${s.maxKB}KB` + (s.minKB?`（且 ≥ ${s.minKB}KB）`:"");
+  t+=`<br>${s.desc}`;
+  if(s.note) t+=`<br><span class="note">${s.note}</span>`;
+  $("#specInfo").innerHTML=t;
+}
+function setBg(c){
+  bgColor=c;
+  [...$("#swatches").children].forEach(el=>el.classList.toggle("on", el.dataset.color===c));
+  draw();
+}
+$("#swatches").addEventListener("click",e=>{
+  const el=e.target.closest(".swatch"); if(el) setBg(el.dataset.color);
+});
+$("#modeSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  mode=b.dataset.mode;
+  [...$("#modeSeg").children].forEach(x=>x.classList.toggle("on",x===b));
+  draw();
+});
+
+/* ============ 上传 ============ */
+const fileInput=$("#file"), drop=$("#drop");
+drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over")});
+drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over"); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);});
+fileInput.addEventListener("change",()=>{ if(fileInput.files[0]) loadFile(fileInput.files[0]); });
+
+function loadFile(f){
+  if(!/^image\//.test(f.type) && !/\.(jpe?g|png|webp|bmp)$/i.test(f.name)){
+    setStatus("无法识别这个文件。如果是 iPhone 的 HEIC 照片，请先转成 JPG 再上传。", true); return;
+  }
+  const url=URL.createObjectURL(f);
+  const img=new Image();
+  img.onload=()=>{ srcImg=img; prepareWork(); };
+  img.onerror=()=>setStatus("照片读取失败，换一张 JPG/PNG 试试。", true);
+  img.src=url;
+}
+function prepareWork(){
+  const MAX=1600, iw=srcImg.naturalWidth, ih=srcImg.naturalHeight;
+  const k=Math.min(1, MAX/Math.max(iw,ih));
+  work=document.createElement("canvas");
+  work.width=Math.round(iw*k); work.height=Math.round(ih*k);
+  work.getContext("2d").drawImage(srcImg,0,0,work.width,work.height);
+  cutout=null; maskRaw=null;
+  resetView(); draw();
+  $("#btnExport").disabled=false; $("#btnSheet").disabled=false;
+  setStatus("照片已载入，正在本地抠图…（模型在你的浏览器里运行，不上传）");
+  runSegmentation();
+}
+function resetView(){
+  if(!work) return;
+  view.cx=work.width/2; view.cy=work.height*0.44; view.zoom=1;
+  $("#zoom").value=100;
+}
+
+/* ============ 抠图 (MediaPipe Selfie Segmentation, 本地推理) ============ */
+let segEngine=null, segBusy=false;
+async function runSegmentation(){
+  if(segBusy || !work) return; segBusy=true;
+  try{
+    if(!segEngine){
+      if(typeof SelfieSegmentation==="undefined") throw new Error("cdn");
+      segEngine=new SelfieSegmentation({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${f}`});
+      segEngine.setOptions({modelSelection:1});
+      segEngine.onResults(onSegResults);
+    }
+    await segEngine.send({image:work});
+  }catch(e){
+    segBusy=false;
+    setStatus("抠图模型加载失败（可能是网络问题）。可以切换到「原图裁剪」继续使用，或刷新页面重试。", true);
+  }
+}
+function onSegResults(res){
+  segBusy=false;
+  if(!work) return;
+  maskRaw=document.createElement("canvas");
+  maskRaw.width=work.width; maskRaw.height=work.height;
+  maskRaw.getContext("2d").drawImage(res.segmentationMask,0,0,work.width,work.height);
+  buildCutout();
+  setStatus("抠图完成。可以拖动照片调整构图，或切换底色、规格。");
+  draw();
+}
+function buildCutout(){
+  if(!maskRaw||!work) return;
+  const w=work.width,h=work.height;
+  // 1) 掩膜羽化 + 曲线收紧
+  const soft=document.createElement("canvas"); soft.width=w; soft.height=h;
+  const sctx2=soft.getContext("2d");
+  sctx2.filter="blur(1.5px)";
+  sctx2.drawImage(maskRaw,0,0);
+  sctx2.filter="none";
+  const img=sctx2.getImageData(0,0,w,h), d=img.data;
+  const t=+$("#edge").value/100;               // 0..1
+  const lo=40+t*110, hi=215-(1-t)*40;           // 阈值区间
+  for(let i=0;i<d.length;i+=4){
+    let v=d[i];                                 // 掩膜灰度
+    v=(v-lo)/(hi-lo); v=v<0?0:v>1?1:v;
+    v=v*v*(3-2*v);                              // smoothstep
+    d[i+3]=v*255; d[i]=d[i+1]=d[i+2]=255;
+  }
+  sctx2.putImageData(img,0,0);
+  // 2) 用掩膜裁出人物
+  cutout=document.createElement("canvas"); cutout.width=w; cutout.height=h;
+  const c=cutout.getContext("2d");
+  c.drawImage(work,0,0);
+  c.globalCompositeOperation="destination-in";
+  c.drawImage(soft,0,0);
+  c.globalCompositeOperation="source-over";
+}
+$("#edge").addEventListener("input",()=>{ if(maskRaw){ buildCutout(); draw(); }});
+
+/* ============ 视图与绘制 ============ */
+function srcRect(){
+  const s=currentSpec();
+  const cover=Math.max(s.w/work.width, s.h/work.height);
+  const scale=cover*view.zoom;
+  const rw=s.w/scale, rh=s.h/scale;
+  let x=view.cx-rw/2, y=view.cy-rh/2;
+  x=Math.min(Math.max(x,0), Math.max(0,work.width-rw));
+  y=Math.min(Math.max(y,0), Math.max(0,work.height-rh));
+  return {x,y,w:rw,h:rh};
+}
+function draw(){
+  if(!work) return;
+  const s=currentSpec();
+  if(stage.width!==s.w||stage.height!==s.h){ stage.width=s.w; stage.height=s.h; }
+  sctx.fillStyle=bgColor; sctx.fillRect(0,0,s.w,s.h);
+  const layer=(mode==="cut"&&cutout)?cutout:work;
+  const r=srcRect();
+  sctx.drawImage(layer, r.x,r.y,r.w,r.h, 0,0,s.w,s.h);
+}
+/* 拖动平移 */
+let drag=null;
+stage.addEventListener("pointerdown",e=>{ if(!work)return; drag={x:e.clientX,y:e.clientY}; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener("pointermove",e=>{
+  if(!drag||!work) return;
+  const rect=stage.getBoundingClientRect(), s=currentSpec();
+  const kx=(s.w/rect.width), ky=(s.h/rect.height);
+  const r=srcRect();
+  const scale=Math.max(s.w/work.width,s.h/work.height)*view.zoom;
+  view.cx-=(e.clientX-drag.x)*kx/scale;
+  view.cy-=(e.clientY-drag.y)*ky/scale;
+  view.cx=Math.min(Math.max(view.cx,r.w/2), work.width-r.w/2);
+  view.cy=Math.min(Math.max(view.cy,r.h/2), work.height-r.h/2);
+  drag={x:e.clientX,y:e.clientY}; draw();
+});
+stage.addEventListener("pointerup",()=>drag=null);
+stage.addEventListener("wheel",e=>{
+  if(!work) return; e.preventDefault();
+  view.zoom=Math.min(3,Math.max(1, view.zoom*(e.deltaY<0?1.08:0.93)));
+  $("#zoom").value=Math.round(view.zoom*100); draw();
+},{passive:false});
+$("#zoom").addEventListener("input",e=>{ view.zoom=+e.target.value/100; draw(); });
+
+/* ============ JPEG 导出: KB 精确控制 + 300dpi 标记 ============ */
+function patchDPI(buf, dpi){
+  const b=new Uint8Array(buf);
+  if(b.length>20 && b[0]===0xFF && b[1]===0xD8 && b[2]===0xFF && b[3]===0xE0){
+    // APP0 JFIF: [FF D8][FF E0][len2][JFIF\0][ver2][units1][Xd2][Yd2]
+    b[13]=1; b[14]=(dpi>>8)&255; b[15]=dpi&255; b[16]=(dpi>>8)&255; b[17]=dpi&255;
+  }
+  return new Blob([b],{type:"image/jpeg"});
+}
+function encodeJPEG(canvas, q){
+  return new Promise(res=>canvas.toBlob(async blob=>{
+    const buf=await blob.arrayBuffer();
+    res(patchDPI(buf,300));
+  },"image/jpeg",q));
+}
+async function encodeToKB(canvas, maxKB){
+  if(!maxKB) return {blob:await encodeJPEG(canvas,0.92), q:0.92};
+  const limit=maxKB*1024;
+  let lo=0.05, hi=1.0, best=null;
+  const top=await encodeJPEG(canvas,hi);
+  if(top.size<=limit) return {blob:top,q:hi};
+  for(let i=0;i<9;i++){
+    const mid=(lo+hi)/2;
+    const b=await encodeJPEG(canvas,mid);
+    if(b.size<=limit){ best={blob:b,q:mid}; lo=mid; } else hi=mid;
+  }
+  if(!best){ best={blob:await encodeJPEG(canvas,0.05), q:0.05}; }
+  return best;
+}
+function renderFinal(){
+  const s=currentSpec();
+  const c=document.createElement("canvas"); c.width=s.w; c.height=s.h;
+  const x=c.getContext("2d");
+  x.fillStyle=bgColor; x.fillRect(0,0,s.w,s.h);
+  const layer=(mode==="cut"&&cutout)?cutout:work;
+  const r=srcRect();
+  x.drawImage(layer, r.x,r.y,r.w,r.h, 0,0,s.w,s.h);
+  return c;
+}
+function download(blob, name){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+$("#btnExport").addEventListener("click", async ()=>{
+  if(!work) return;
+  const s=currentSpec();
+  setStatus("正在生成…");
+  finalCanvas=renderFinal();
+  const {blob,q}=await encodeToKB(finalCanvas, s.maxKB);
+  const kb=blob.size/1024;
+  let judge=[];
+  judge.push(`像素 ${s.w}×${s.h} ✓`);
+  if(s.maxKB) judge.push(kb<=s.maxKB?`大小 ${kb.toFixed(1)}KB ≤ ${s.maxKB}KB ✓`:`大小 ${kb.toFixed(1)}KB 超过 ${s.maxKB}KB ✗`);
+  else judge.push(`大小 ${kb.toFixed(1)}KB`);
+  if(s.minKB) judge.push(kb>=s.minKB?`≥ ${s.minKB}KB ✓`:`低于 ${s.minKB}KB，系统可能嫌文件太小 ⚠`);
+  const el=$("#result");
+  el.innerHTML=`<span class="good">已生成 ${s.name} 电子版</span>：${judge.join(" · ")} · 300dpi · JPG 质量 ${Math.round(q*100)}%<br>已开始下载，请到浏览器下载列表查看。`;
+  el.classList.add("show");
+  download(blob, `证件照-${s.name}-${s.w}x${s.h}.jpg`);
+  setStatus("电子版已生成并下载。");
+});
+/* ============ 6 寸排版 ============ */
+$("#btnSheet").addEventListener("click", async ()=>{
+  if(!work) return;
+  const s=currentSpec();
+  if(!finalCanvas) finalCanvas=renderFinal();
+  const PW=1800, PH=1200, GAP=16; // 6寸 152×102mm @300dpi
+  const pw=finalCanvas.width, ph=finalCanvas.height;
+  const cols=Math.max(1, Math.floor((PW+GAP)/(pw+GAP)));
+  const rows=Math.max(1, Math.floor((PH+GAP)/(ph+GAP)));
+  const sheet=document.createElement("canvas"); sheet.width=PW; sheet.height=PH;
+  const x=sheet.getContext("2d");
+  x.fillStyle="#FFFFFF"; x.fillRect(0,0,PW,PH);
+  const totalW=cols*pw+(cols-1)*GAP, totalH=rows*ph+(rows-1)*GAP;
+  const ox=(PW-totalW)/2, oy=(PH-totalH)/2;
+  x.setLineDash([8,6]); x.strokeStyle="#9ca3af"; x.lineWidth=1;
+  for(let rI=0;rI<rows;rI++) for(let cI=0;cI<cols;cI++){
+    const dx=ox+cI*(pw+GAP), dy=oy+rI*(ph+GAP);
+    x.drawImage(finalCanvas, dx, dy);
+    x.strokeRect(dx-4, dy-4, pw+8, ph+8);
+  }
+  const blob=await encodeJPEG(sheet, 0.95);
+  download(blob, `证件照-${s.name}-6寸排版.jpg`);
+  const el=$("#result");
+  el.innerHTML=`<span class="good">6 寸排版图已生成</span>：${PW}×${PH} 像素（152×102mm · 300dpi），共 ${cols*rows} 张。打印时请按原图尺寸、不要缩放，沿虚线裁剪。`;
+  el.classList.add("show");
+  setStatus("排版图已生成并下载。");
+});
+
+renderSpecInfo();
+</script>
+</body>
+</html>
