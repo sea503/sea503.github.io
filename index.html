@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>延迟退休年龄计算器 - 查你哪年退休、还要上几年班 | 退休倒计时</title>
+<meta name="description" content="免费在线延迟退休计算器：输入出生年月和人员类型，按《国务院关于渐进式延迟法定退休年龄的办法》算出改革后法定退休年龄、退休日期、延迟月数、最低缴费年限，并生成退休倒计时。无需注册，不用身份证，打开即查。">
+<meta name="keywords" content="延迟退休计算器,退休年龄计算器,法定退休年龄,延迟退休对照表,哪年退休,退休倒计时,最低缴费年限,弹性退休">
+<meta property="og:title" content="延迟退休年龄计算器 | 退休倒计时">
+<meta property="og:description" content="输入出生年月，立刻算出你的法定退休年龄、退休日期和距离退休还有多少天。">
+<meta property="og:type" content="website">
+<style>
+:root{
+--ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+--brand:#c2410c; --brand2:#ea580c; --bg:#faf7f2; --card:#ffffff;
+--accent:#fff7ed; --good:#047857;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+a{color:var(--brand);text-decoration:none}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+header.site{padding:28px 0 6px;text-align:center}
+.logo{font-size:15px;letter-spacing:.35em;color:var(--brand);font-weight:700}
+h1{font-size:32px;line-height:1.25;margin:10px 0 8px}
+h1.hl{color:var(--brand)}
+.sub{color:var(--muted);font-size:16px;margin:0 auto;max-width:620px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:20px 0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card h2{font-size:20px;margin:0 0 14px}
+label.flabel{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>div{flex:1;min-width:96px}
+select{width:100%;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.cats{display:flex;gap:10px;flex-wrap:wrap}
+.cat{flex:1;min-width:150px}
+.cat input{position:absolute;opacity:0;pointer-events:none}
+.cat span{display:block;border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-size:16px;cursor:pointer;background:#fff}
+.cat small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.cat input:checked+span{border-color:var(--brand2);background:var(--accent);color:var(--brand);font-weight:700}
+button.go{width:100%;margin-top:20px;background:var(--brand);color:#fff;border:0;border-radius:12px;font-size:19px;font-weight:700;padding:15px;cursor:pointer}
+button.go:active{transform:translateY(1px)}
+.result{display:none}
+.result.show{display:block}
+.big{text-align:center;padding:8px 0 2px}
+.big.num{font-size:44px;font-weight:800;color:var(--brand);line-height:1.15}
+.big.cap{color:var(--muted);font-size:15px}
+.countdown{text-align:center;background:var(--accent);border:1px dashed #fdba74;border-radius:12px;padding:14px;margin:16px 0}
+.countdown.n{font-size:30px;font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.cell{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.cell.k{font-size:13px;color:var(--muted)}
+.cell.v{font-size:19px;font-weight:700;margin-top:2px}
+.cell.v small{font-size:13px;color:var(--muted);font-weight:400}
+.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.actions button{flex:1;min-width:140px;padding:12px;border-radius:10px;border:1.5px solid var(--brand2);background:#fff;color:var(--brand);font-size:16px;font-weight:700;cursor:pointer}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:center}
+th{background:#f9fafb;font-weight:700}
+td:first-child,th:first-child{font-weight:700}
+.tblwrap{overflow-x:auto}
+details{border-bottom:1px solid var(--line);padding:12px 2px}
+details summary{font-weight:700;cursor:pointer;font-size:16.5px}
+details p{margin:8px 0 2px;color:#374151}
+ul.points{margin:6px 0;padding-left:20px}
+ul.points li{margin:6px 0}
+.adslot{border:1.5px dashed #d1d5db;border-radius:12px;color:#9ca3af;text-align:center;padding:16px;font-size:13px;margin:20px 0;background:#fff}
+footer{color:var(--muted);font-size:13px;padding:10px 0 40px;text-align:center}
+.tag{display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 10px;font-size:12.5px;margin:2px}
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"延迟退休从什么时候开始实行？","acceptedAnswer":{"@type":"Answer","text":"自2025年1月1日起实施。用15年左右时间，将男职工法定退休年龄从60周岁逐步延迟至63周岁，女职工从50周岁、55周岁逐步延迟至55周岁、58周岁。"}},
+{"@type":"Question","name":"延迟退休是怎么延的？每个月都延吗？","acceptedAnswer":{"@type":"Answer","text":"按出生年月渐进延迟：男职工和原55岁退休的女职工，每4个月延迟1个月；原50岁退休的女职工，每2个月延迟1个月。延迟月数有上限，分别封顶36个月和60个月。"}},
+{"@type":"Question","name":"什么是弹性退休？可以提前退休吗？","acceptedAnswer":{"@type":"Answer","text":"职工达到最低缴费年限，可以自愿选择弹性提前退休，提前时间最长不超过3年，且退休年龄不得低于原法定退休年龄（男60、女50/55）；也可以与单位协商一致弹性延迟退休，最长不超过3年。"}},
+{"@type":"Question","name":"最低缴费年限有什么变化？","acceptedAnswer":{"@type":"Answer","text":"2029年12月31日前退休的，最低缴费年限仍为15年；从2030年1月1日起，每年提高6个月，2039年起提高至20年。"}},
+{"@type":"Question","name":"这个计算结果准确吗？","acceptedAnswer":{"@type":"Answer","text":"本工具严格按《国务院关于渐进式延迟法定退休年龄的办法》及其对照表逐月推算，结果与官方计算器口径一致；特殊工种、病退等特殊情形请以当地社保经办机构核定为准。"}}
+]}
+</script>
+</head>
+<body>
+<div class="wrap">
+
+<header class="site">
+<div class="logo">退 休 倒 计 时</div>
+<h1>延迟退休年龄计算器<br>查你<span class="hl">哪年退休</span>，还要上几年班</h1>
+<p class="sub">输入出生年月，立即算出改革后的法定退休年龄、退休日期和倒计时。依据 2025 年起实施的渐进式延迟退休办法，逐月精算。无需注册、不用身份证，打开即查。</p>
+<p>
+<span class="tag">男职工 60 → 63 岁</span>
+<span class="tag">女职工 50 → 55 岁</span>
+<span class="tag">女干部 55 → 58 岁</span>
+</p>
+</header>
+
+<section class="card" id="calc">
+<h2>🧮 算一算我的退休时间</h2>
+<label class="flabel">出生日期（按身份证上的年月日）</label>
+<div class="row">
+<div><select id="by" aria-label="出生年"></select></div>
+<div><select id="bm" aria-label="出生月"></select></div>
+<div><select id="bd" aria-label="出生日"></select></div>
+</div>
+<label class="flabel">人员类型（按改革前的法定退休年龄选）</label>
+<div class="cats">
+<label class="cat"><input type="radio" name="cat" value="m60" checked><span>男职工<small>原 60 岁退休</small></span></label>
+<label class="cat"><input type="radio" name="cat" value="f55"><span>女干部 / 管理岗<small>原 55 岁退休</small></span></label>
+<label class="cat"><input type="radio" name="cat" value="f50"><span>女职工 / 工人岗<small>原 50 岁退休</small></span></label>
+</div>
+<button class="go" id="go">查我的退休时间</button>
+
+<div class="result" id="result">
+<div class="big">
+<div class="num" id="rAge">—</div>
+<div class="cap">改革后法定退休年龄</div>
+</div>
+<div class="countdown" id="rCount"></div>
+<div class="grid">
+<div class="cell"><div class="k">预计退休日期</div><div class="v" id="rDate">—</div></div>
+<div class="cell"><div class="k">延迟退休月数</div><div class="v" id="rDelay">—</div></div>
+<div class="cell"><div class="k">原退休年龄 / 日期</div><div class="v" id="rOrig">—</div></div>
+<div class="cell"><div class="k">领养老金最低缴费年限</div><div class="v" id="rMinYears">—</div></div>
+<div class="cell"><div class="k">弹性提前退休（最早）</div><div class="v" id="rEarly">—</div></div>
+<div class="cell"><div class="k">弹性延迟退休（最晚）</div><div class="v" id="rLate">—</div></div>
+</div>
+<div class="actions">
+<button id="copyBtn">📋 复制我的结果</button>
+<button id="reBtn">↺ 换个人算</button>
+</div>
+<p class="note" id="rNote"></p>
+</div>
+</section>
+
+<div class="adslot">广告位（筹备中）</div>
+
+<section class="card">
+<h2>📋 延迟退休对照表（速查）</h2>
+<p class="note" style="margin-top:0">下表以各出生年份 <b>1 月出生</b>为例，同年其他月份略有差异（最多差几个月），精确结果请用上方计算器。下表由计算器同款规则自动生成。</p>
+<div class="tblwrap"><table id="ctable">
+<thead><tr><th>出生年份</th><th>男职工（原60）</th><th>女干部（原55）</th><th>女职工（原50）</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</section>
+
+<section class="card">
+<h2>📌 政策要点（一次看懂）</h2>
+<ul class="points">
+<li><b>渐进式延迟：</b>2025 年 1 月 1 日起，用约 15 年时间，男职工 60 → 63 岁、女职工（原 50）→ 55 岁、女干部（原 55）→ 58 岁。男和原 55 岁女职工每 4 个月延 1 个月；原 50 岁女职工每 2 个月延 1 个月。</li>
+<li><b>弹性退休：</b>缴满最低年限可自愿提前退休，最多提前 3 年，但不能早于原法定退休年龄；与单位协商一致可延迟退休，最多 3 年。本站结果区已给出你的弹性区间。</li>
+<li><b>最低缴费年限：</b>2029 年底前退休仍为 15 年；2030 年起每年提高 6 个月，2039 年起为 20 年。缴不够年限，即使到了退休年龄也不能按月领养老金。</li>
+<li><b>谁不受影响：</b>2025 年 1 月 1 日前已达到原法定退休年龄的人，按原规定退休，延迟月数为 0。</li>
+</ul>
+</section>
+
+<section class="card">
+<h2>❓ 常见问题</h2>
+<details><summary>延迟退休从什么时候开始实行？</summary><p>自 2025 年 1 月 1 日起实施。用 15 年左右时间，将男职工法定退休年龄从 60 周岁逐步延迟至 63 周岁，女职工从 50 周岁、55 周岁逐步延迟至 55 周岁、58 周岁。</p></details>
+<details><summary>延迟退休是怎么延的？每个月都延吗？</summary><p>按出生年月渐进延迟：男职工和原 55 岁退休的女职工，每 4 个月延迟 1 个月；原 50 岁退休的女职工，每 2 个月延迟 1 个月。延迟月数封顶分别为 36 个月和 60 个月，所以越年轻的人延迟得越多，直到全部延迟到顶为止。</p></details>
+<details><summary>什么是弹性退休？可以提前退休吗？</summary><p>职工达到最低缴费年限，可以自愿选择弹性提前退休，提前时间最长不超过 3 年，且退休年龄不得低于原法定退休年龄（男 60、女 50/55）；也可以与用人单位协商一致弹性延迟退休，最长不超过 3 年，延迟期间单位不得违背职工意愿强制选择。</p></details>
+<details><summary>最低缴费年限有什么变化？</summary><p>2029 年 12 月 31 日前退休的，最低缴费年限仍为 15 年；从 2030 年 1 月 1 日起，每年提高 6 个月：2030 年 15 年 6 个月、2031 年 16 年……2039 年起提高至 20 年。</p></details>
+<details><summary>灵活就业人员按哪个类型算？</summary><p>灵活就业人员的法定退休年龄按参保地规定执行，多数地区参照女职工 55 岁或女工人 50 岁的口径之一。建议先按最接近自己参保情况的类型测算，再向参保地社保经办机构确认。</p></details>
+<details><summary>这个计算结果准确吗？</summary><p>本工具严格按《国务院关于渐进式延迟法定退休年龄的办法》及其官方对照表逐月推算，口径与官方「法定退休年龄计算」服务一致。特殊工种提前退休、因病完全丧失劳动能力等特殊情形另有规定，请以当地社保经办机构核定为准。</p></details>
+</section>
+
+<footer>
+政策依据：《全国人民代表大会常务委员会关于实施渐进式延迟法定退休年龄的决定》《国务院关于渐进式延迟法定退休年龄的办法》（2025 年 1 月 1 日起施行）<br>
+本站所有计算均在您的浏览器本地完成，不收集、不上传任何个人信息。结果仅供参考，请以社保经办机构核定为准。<br>
+退休倒计时 · 延迟退休年龄计算器
+</footer>
+
+</div>
+<script>
+(function(){
+"use strict";
+var CATS = {
+m60:{orig:60, step:4, cap:36, label:"男职工（原60岁）"},
+f55:{orig:55, step:4, cap:36, label:"女干部（原55岁）"},
+f50:{orig:50, step:2, cap:60, label:"女职工（原50岁）"}
+};
+function dim(y,m){ return new Date(y,m,0).getDate();}
+function addMonths(y,m,d,n){
+var t=(y*12+(m-1))+n, ny=Math.floor(t/12), nm=t%12+1;
+return {y:ny, m:nm, d:Math.min(d, dim(ny,nm))};
+}
+function fmt(dt){ return dt.y+"年"+dt.m+"月"+dt.d+"日";}
+function fmtYM(dt){ return dt.y+"年"+dt.m+"月";}
+function ageText(totalMonths){
+var y=Math.floor(totalMonths/12), m=totalMonths%12;
+return y+"岁"+(m?(" "+m+"个月"):"");
+}
+// 核心计算：返回原退休日期、延迟月数、新退休日期
+function calc(by,bm,bd,catKey){
+var c=CATS[catKey];
+var orig=addMonths(by,bm,bd,c.orig*12);
+// 从2025年1月到原退休年月（含当月）的月数
+var elapsed=(orig.y-2025)*12+orig.m;
+var delay=0;
+if(elapsed>0){ delay=Math.min(c.cap, Math.ceil(elapsed/c.step));}
+var nw=addMonths(orig.y,orig.m,orig.d,delay);
+return {orig:orig, delay:delay, nw:nw, newAgeMonths:c.orig*12+delay, cat:c};
+}
+function minYears(retireYear){
+if(retireYear<=2029) return "15年";
+if(retireYear>=2039) return "20年";
+var v=15+0.5*(retireYear-2029);
+var yi=Math.floor(v), half=(v-yi)>=0.5;
+return yi+"年"+(half?"6个月":"");
+}
+// 下拉填充
+var byS=document.getElementById('by'), bmS=document.getElementById('bm'), bdS=document.getElementById('bd');
+var now=new Date(), curY=now.getFullYear();
+for(var y=curY-16;y>=1940;y--){ var o=document.createElement('option'); o.value=y; o.textContent=y+"年"; byS.appendChild(o);}
+for(var m=1;m<=12;m++){ var o2=document.createElement('option'); o2.value=m; o2.textContent=m+"月"; bmS.appendChild(o2);}
+for(var d=1;d<=31;d++){ var o3=document.createElement('option'); o3.value=d; o3.textContent=d+"日"; bdS.appendChild(o3);}
+byS.value=1990; bmS.value=6; bdS.value=15;
+
+var lastText="";
+function run(){
+var by=parseInt(byS.value,10), bm=parseInt(bmS.value,10), bd=parseInt(bdS.value,10);
+var catKey=document.querySelector('input[name="cat"]:checked').value;
+var r=calc(by,bm,bd,catKey);
+document.getElementById('rAge').textContent=ageText(r.newAgeMonths);
+document.getElementById('rDate').textContent=fmt(r.nw);
+document.getElementById('rDelay').innerHTML = r.delay===0? "0 个月 <small>（不受改革影响）</small>": r.delay+" 个月";
+document.getElementById('rOrig').innerHTML = r.cat.orig+"岁 <small>"+fmt(r.orig)+"</small>";
+document.getElementById('rMinYears').textContent = minYears(r.nw.y)+"（"+r.nw.y+"年退休）";
+// 弹性区间：最早 = max(原退休日期, 新日期-36月)；最晚 = 新日期+36月
+var early=addMonths(r.nw.y,r.nw.m,r.nw.d,-36);
+var earlyKey=early.y*10000+early.m*100+early.d, origKey=r.orig.y*10000+r.orig.m*100+r.orig.d;
+if(earlyKey<origKey) early=r.orig;
+var late=addMonths(r.nw.y,r.nw.m,r.nw.d,36);
+document.getElementById('rEarly').innerHTML = fmtYM(early)+" <small>起</small>";
+document.getElementById('rLate').innerHTML = fmtYM(late)+" <small>止</small>";
+// 倒计时
+var today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+var target=new Date(r.nw.y,r.nw.m-1,r.nw.d);
+var days=Math.round((target-today)/86400000);
+var cd=document.getElementById('rCount');
+if(days>0){
+var yy=Math.floor(days/365), mm=Math.floor((days%365)/30.44);
+cd.innerHTML="距离退休还有 <span class='n'>"+days.toLocaleString()+"</span> 天"+
+"<div class='cap' style='color:var(--muted);font-size:14px'>约 "+yy+" 年 "+mm+" 个月 · 熬过去就是自由啦</div>";
+}else if(days===0){
+cd.innerHTML="<span class='n'>就是今天！</span><div style='color:var(--muted);font-size:14px'>恭喜，今天正式退休 🎉</div>";
+}else{
+cd.innerHTML="<span class='n'>已达到法定退休年龄</span><div style='color:var(--muted);font-size:14px'>退休日期已过 "+Math.abs(days).toLocaleString()+" 天，请向社保机构确认待遇申领</div>";
+}
+document.getElementById('rNote').textContent="说明：弹性提前退休需缴满最低缴费年限且不早于原法定退休年龄；弹性延迟退休需与单位协商一致。特殊工种、病退等情形另有规定，结果请以当地社保经办机构核定为准。";
+lastText=""+r.cat.label+"，"+by+"年"+bm+"月出生：改革后法定退休年龄 "+ageText(r.newAgeMonths)+
+"，预计 "+fmt(r.nw)+" 退休（延迟 "+r.delay+" 个月），最低缴费年限 "+minYears(r.nw.y)+"。——来自「退休倒计时」延迟退休年龄计算器";
+document.getElementById('result').classList.add('show');
+}
+document.getElementById('go').addEventListener('click',function(){
+run();
+document.getElementById('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+document.getElementById('reBtn').addEventListener('click',function(){
+document.getElementById('calc').scrollIntoView({behavior:'smooth'});
+byS.focus();
+});
+document.getElementById('copyBtn').addEventListener('click',function(){
+var btn=this;
+function done(){ btn.textContent="✅ 已复制，去分享吧"; setTimeout(function(){btn.textContent="📋 复制我的结果";},2000);}
+if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(lastText).then(done,done);}
+else{
+var ta=document.createElement('textarea'); ta.value=lastText; document.body.appendChild(ta);
+ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta); done();
+}
+});
+// 对照表（以每年1月1日出生为例，同款引擎生成）
+var tb=document.querySelector('#ctable tbody');
+var years=[1965,1968,1970,1972,1975,1978,1980,1982,1985,1988,1990,1992,1995,2000];
+years.forEach(function(yy){
+var tr=document.createElement('tr');
+var cells=[yy+"年"];
+['m60','f55','f50'].forEach(function(k){
+var r=calc(yy,1,1,k);
+cells.push(ageText(r.newAgeMonths)+"<br><small style='color:var(--muted)'>"+r.nw.y+"年"+r.nw.m+"月退</small>");
+});
+tr.innerHTML=cells.map(function(c){return "<td>"+c+"</td>";}).join('');
+tb.appendChild(tr);
+});
+// 首屏给一个示例结果，降低使用门槛
+run();
+})();
+</script>
+</body>
+</html>
