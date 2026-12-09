@@ -6,6 +6,12 @@
 <title>免费证件照制作 - 在线换底色/考试规格裁剪/KB精确达标 | 照片不上传服务器</title>
 <meta name="description" content="免费在线证件照制作工具：AI本地抠图换底色（白/蓝/红），内置国考、教资报名、教资认定、考研、省考、四六级等考试规格，像素精确裁剪，文件大小KB精确达标，附6寸相纸排版打印。全程在浏览器本地处理，照片不上传服务器，无水印、无收费。">
 <meta name="keywords" content="证件照制作,免费证件照,换底色,一寸照片,国考报名照片,教资认定照片,照片压缩到200KB,证件照排版">
+<script type="importmap">
+{"imports":{
+  "onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.bundle.min.mjs",
+  "onnxruntime-web/webgpu":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.webgpu.bundle.min.mjs"
+}}
+</script>
 <style>
 :root{--blue:#2563eb;--blue-d:#1d4ed8;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f8fb;--ok:#059669;--warn:#d97706}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -92,7 +98,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:22px 12px 34px}
         <div class="ctl">
           <label>缩放（也可以在照片上滚轮缩放、拖动平移）</label>
           <input type="range" id="zoom" min="100" max="300" value="100">
-          <label>抠图边缘强度（边缘发虚或有杂色时调这里）</label>
+          <label>抠图边缘强度（边缘有白边/杂色时调高）</label>
           <input type="range" id="edge" min="0" max="100" value="50">
         </div>
       </div>
@@ -158,12 +164,14 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:22px 12px 34px}
       <dd>不会。本工具的所有处理（抠图、裁剪、压缩）都在你自己的浏览器里完成，代码里没有任何上传照片的接口；抠图模型也是下载到本地运行的。你可以断网后使用，效果完全一样。照片只存在于你设备的内存里，关掉页面即消失，我们不留存任何照片。</dd>
       <dt>真的免费吗？下载会不会收费或带水印？</dt>
       <dd>完全免费，无水印，不限次数，不用注册。市面上很多证件照 App 把换底色、改尺寸、压缩拆开逐项收费，本站把这些功能全部免费开放。</dd>
+      <dt>第一次抠图为什么要等一会儿？</dt>
+      <dd>本站用的是发丝级精度的高清抠图模型，第一次使用时需要下载约 100MB 的模型文件（只下这一次，浏览器会自动缓存，之后打开秒出结果）。下载和计算都在你本地进行，照片本身不经过任何服务器。网络不佳时会自动退回快速抠图模式，边缘精度会略低一些。</dd>
       <dt>文件大小（KB）是怎么做到精确达标的？</dt>
       <dd>导出时程序会自动反复调整 JPG 压缩质量，试到文件大小刚好落在规格上限以内且尽量接近上限（清晰度最高），最后会显示成品的实际像素和 KB 数，你可以对照报名要求逐项核对。</dd>
       <dt>国考照片为什么还要再过一遍官方工具？</dt>
       <dd>国考规定源照片必须经官方「照片处理工具」保存后（输出约 10KB、文件名"报名照片.JPG"）才能上传报名确认系统。本工具负责把源照片的底色、像素、构图做对，官方工具那一步无法跳过，请勿把处理后的照片再用其他软件修改。</dd>
       <dt>抠图边缘不干净怎么办？</dt>
-      <dd>先调高"抠图边缘强度"滑块；拍摄时尽量选纯色、光线均匀的背景，头发不要贴着与发色接近的背景。如果原图本身就是合格底色，可切换到"原图裁剪（不换底）"直接裁剪导出。</dd>
+      <dd>先调高"抠图边缘强度"滑块，它会加强对原背景残留颜色的去除；拍摄时尽量选纯色、光线均匀的背景，头发不要贴着与发色接近的背景。如果原图本身就是合格底色，可切换到"原图裁剪（不换底）"直接裁剪导出。</dd>
       <dt>手机拍的 HEIC 照片打不开？</dt>
       <dd>HEIC 是苹果的专有格式，多数浏览器无法直接读取。请先在手机相册里把照片另存/分享为 JPG，或在设置里把相机格式改为"兼容性最佳"，再上传。</dd>
       <dt>6 寸排版图怎么用？</dt>
@@ -200,8 +208,9 @@ const $ = s => document.querySelector(s);
 const stage = $("#stage"), sctx = stage.getContext("2d");
 let srcImg = null;            // 原图 (Image)
 let work = null;              // 工作画布(原图, 限尺寸)
-let cutout = null;            // 抠图结果(透明底 RGBA 画布)
-let maskRaw = null;           // 分割掩膜画布
+let cutout = null;            // 抠图结果(透明底 RGBA 画布, 已去污染)
+let alphaMap = null;          // 分割 alpha (Float32Array, 与 work 同尺寸, 0..1)
+let engineName = "";          // 当前抠图引擎名
 let mode = "cut";             // cut | orig
 let bgColor = "#FFFFFF";
 let spec = SPECS[0];
@@ -277,8 +286,8 @@ function prepareWork(){
   const k=Math.min(1, MAX/Math.max(iw,ih));
   work=document.createElement("canvas");
   work.width=Math.round(iw*k); work.height=Math.round(ih*k);
-  work.getContext("2d").drawImage(srcImg,0,0,work.width,work.height);
-  cutout=null; maskRaw=null;
+  work.getContext("2d",{willReadFrequently:true}).drawImage(srcImg,0,0,work.width,work.height);
+  cutout=null; alphaMap=null; engineName="";
   resetView(); draw();
   $("#btnExport").disabled=false; $("#btnSheet").disabled=false;
   setStatus("照片已载入，正在本地抠图…（模型在你的浏览器里运行，不上传）");
@@ -290,61 +299,268 @@ function resetView(){
   $("#zoom").value=100;
 }
 
-/* ============ 抠图 (MediaPipe Selfie Segmentation, 本地推理) ============ */
-let segEngine=null, segBusy=false;
+/* ============ 抠图引擎 ============
+   主引擎: ISNet (@imgly/background-removal), 浏览器本地推理, 发丝级 alpha
+   精修:   边缘去污染(前景色还原) + 半透明边缘覆盖率重估, 消除浅色原背景的白边
+   兜底:   MediaPipe Selfie Segmentation(快, 精度低一档) */
+const IMGLY_LIB  = "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/dist/index.mjs";
+const IMGLY_DATA = "https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/";
+let imglyMod = null, segBusy = false, mpEngine = null;
+
+async function tryImgly(device){
+  if(!imglyMod) imglyMod = await import(IMGLY_LIB);
+  const srcBlob = await new Promise(r=>work.toBlob(r,"image/jpeg",0.95));
+  let lastPct = -1;
+  const out = await imglyMod.removeBackground(srcBlob, {
+    publicPath: IMGLY_DATA,
+    model: "medium",
+    device: device,
+    output: { format: "image/png" },
+    progress: (key, cur, tot) => {
+      if(!tot || key.indexOf("fetch:")!==0) return;
+      const pct = Math.round(cur/tot*100);
+      if(pct!==lastPct){ lastPct=pct; setStatus("正在下载高清抠图模型… "+pct+"%（只下这一次，浏览器会缓存）"); }
+    }
+  });
+  const url = URL.createObjectURL(out);
+  try{
+    const img = await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=url; });
+    const tc=document.createElement("canvas"); tc.width=work.width; tc.height=work.height;
+    const tx=tc.getContext("2d",{willReadFrequently:true});
+    tx.drawImage(img,0,0,work.width,work.height);
+    const d=tx.getImageData(0,0,work.width,work.height).data;
+    const a=new Float32Array(work.width*work.height);
+    for(let i=0,j=0;i<d.length;i+=4,j++) a[j]=d[i+3]/255;
+    return a;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function runMediaPipe(){
+  return new Promise((resolve,reject)=>{
+    try{
+      if(typeof SelfieSegmentation==="undefined") throw new Error("cdn");
+      if(!mpEngine){
+        mpEngine=new SelfieSegmentation({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${f}`});
+        mpEngine.setOptions({modelSelection:1});
+      }
+      mpEngine.onResults(res=>{
+        if(!work){ resolve(null); return; }
+        const w=work.width,h=work.height;
+        const raw=document.createElement("canvas"); raw.width=w; raw.height=h;
+        raw.getContext("2d").drawImage(res.segmentationMask,0,0,w,h);
+        const soft=document.createElement("canvas"); soft.width=w; soft.height=h;
+        const sx=soft.getContext("2d",{willReadFrequently:true});
+        sx.filter="blur(1.5px)"; sx.drawImage(raw,0,0); sx.filter="none";
+        const d=sx.getImageData(0,0,w,h).data;
+        const a=new Float32Array(w*h);
+        for(let i=0,j=0;i<d.length;i+=4,j++) a[j]=d[i]/255;
+        resolve(a);
+      });
+      mpEngine.send({image:work}).catch(reject);
+    }catch(e){ reject(e); }
+  });
+}
+
 async function runSegmentation(){
   if(segBusy || !work) return; segBusy=true;
-  try{
-    if(!segEngine){
-      if(typeof SelfieSegmentation==="undefined") throw new Error("cdn");
-      segEngine=new SelfieSegmentation({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${f}`});
-      segEngine.setOptions({modelSelection:1});
-      segEngine.onResults(onSegResults);
-    }
-    await segEngine.send({image:work});
-  }catch(e){
+  const myWork = work;
+  const finish = a => {
     segBusy=false;
-    setStatus("抠图模型加载失败（可能是网络问题）。可以切换到「原图裁剪」继续使用，或刷新页面重试。", true);
-  }
-}
-function onSegResults(res){
+    if(!a || work!==myWork) return;
+    alphaMap=a;
+    buildCutout();
+    setStatus("抠图完成（"+engineName+"）。可以拖动照片调整构图，或切换底色、规格。");
+    draw();
+  };
+  try{
+    setStatus("正在加载高清抠图模型…（模型在你的浏览器里运行，照片不上传）");
+    let a=null;
+    try{ a = await tryImgly("gpu"); }
+    catch(e1){ console.warn("imgly gpu failed, retry cpu", e1); a = await tryImgly("cpu"); }
+    engineName="高清抠图";
+    finish(a); return;
+  }catch(e){ console.warn("imgly failed, fallback to mediapipe", e); }
+  try{
+    if(work!==myWork){ segBusy=false; return; }
+    setStatus("高清模型加载失败，已切换到快速抠图…");
+    const a = await runMediaPipe();
+    engineName="快速抠图";
+    finish(a); return;
+  }catch(e){ console.warn("mediapipe failed", e); }
   segBusy=false;
-  if(!work) return;
-  maskRaw=document.createElement("canvas");
-  maskRaw.width=work.width; maskRaw.height=work.height;
-  maskRaw.getContext("2d").drawImage(res.segmentationMask,0,0,work.width,work.height);
-  buildCutout();
-  setStatus("抠图完成。可以拖动照片调整构图，或切换底色、规格。");
-  draw();
+  if(work===myWork) setStatus("抠图模型加载失败（可能是网络问题）。可以切换到「原图裁剪」继续使用，或刷新页面重试。", true);
 }
-function buildCutout(){
-  if(!maskRaw||!work) return;
-  const w=work.width,h=work.height;
-  // 1) 掩膜羽化 + 曲线收紧
-  const soft=document.createElement("canvas"); soft.width=w; soft.height=h;
-  const sctx2=soft.getContext("2d");
-  sctx2.filter="blur(1.5px)";
-  sctx2.drawImage(maskRaw,0,0);
-  sctx2.filter="none";
-  const img=sctx2.getImageData(0,0,w,h), d=img.data;
-  const t=+$("#edge").value/100;               // 0..1
-  const lo=40+t*110, hi=215-(1-t)*40;           // 阈值区间
-  for(let i=0;i<d.length;i+=4){
-    let v=d[i];                                 // 掩膜灰度
-    v=(v-lo)/(hi-lo); v=v<0?0:v>1?1:v;
-    v=v*v*(3-2*v);                              // smoothstep
-    d[i+3]=v*255; d[i]=d[i+1]=d[i+2]=255;
+
+/* ---- 数值小工具: Float32Array 可分离盒式模糊(两遍≈高斯) ---- */
+function boxBlurF(src,w,h,r){
+  if(r<1) return src.slice();
+  const tmp=new Float32Array(src.length), out=new Float32Array(src.length), d=2*r+1;
+  for(let y=0;y<h;y++){
+    const row=y*w; let acc=0;
+    for(let x=-r;x<=r;x++) acc+=src[row+Math.min(w-1,Math.max(0,x))];
+    for(let x=0;x<w;x++){
+      tmp[row+x]=acc/d;
+      acc+=src[row+Math.min(w-1,x+r+1)]-src[row+Math.max(0,x-r)];
+    }
   }
-  sctx2.putImageData(img,0,0);
-  // 2) 用掩膜裁出人物
-  cutout=document.createElement("canvas"); cutout.width=w; cutout.height=h;
-  const c=cutout.getContext("2d");
-  c.drawImage(work,0,0);
-  c.globalCompositeOperation="destination-in";
-  c.drawImage(soft,0,0);
-  c.globalCompositeOperation="source-over";
+  for(let x=0;x<w;x++){
+    let acc=0;
+    for(let y=-r;y<=r;y++) acc+=tmp[Math.min(h-1,Math.max(0,y))*w+x];
+    for(let y=0;y<h;y++){
+      out[y*w+x]=acc/d;
+      acc+=tmp[Math.min(h-1,y+r+1)*w+x]-tmp[Math.max(0,y-r)*w+x];
+    }
+  }
+  return out;
 }
-$("#edge").addEventListener("input",()=>{ if(maskRaw){ buildCutout(); draw(); }});
+function blur2(a,w,h,r){ return boxBlurF(boxBlurF(a,w,h,r),w,h,r); }
+
+/* 在低分辨率上估计一个颜色场: 已知区(mask>0)颜色向未知区多尺度扩散填充 */
+function maskedField(col, mask, lw, lh){
+  const n=lw*lh;
+  let premul=new Float32Array(n*3), wcur=new Float32Array(n);
+  const filled=new Uint8Array(n);
+  let F=new Float32Array(n*3);
+  for(let j=0;j<n;j++){ const m=mask[j]; wcur[j]=m; if(m>0){ premul[j*3]=col[j*4]*m; premul[j*3+1]=col[j*4+1]*m; premul[j*3+2]=col[j*4+2]*m; } }
+  const chan=(arr,c)=>{ const o=new Float32Array(n); for(let j=0;j<n;j++) o[j]=arr[j*3+c]; return o; };
+  for(const r of [12,5,2]){
+    const bc=[blur2(chan(premul,0),lw,lh,r), blur2(chan(premul,1),lw,lh,r), blur2(chan(premul,2),lw,lh,r)];
+    const bw=blur2(wcur,lw,lh,r);
+    for(let j=0;j<n;j++){
+      if(bw[j]>0.02 && !filled[j]){
+        const inv=1/Math.max(bw[j],1e-6);
+        F[j*3]=bc[0][j]*inv; F[j*3+1]=bc[1][j]*inv; F[j*3+2]=bc[2][j]*inv;
+        filled[j]=1;
+      }
+    }
+    for(let j=0;j<n;j++){
+      if(mask[j]>0){ premul[j*3]=col[j*4]*mask[j]; premul[j*3+1]=col[j*4+1]*mask[j]; premul[j*3+2]=col[j*4+2]*mask[j]; wcur[j]=mask[j]; }
+      else if(filled[j]){ premul[j*3]=F[j*3]*0.2; premul[j*3+1]=F[j*3+1]*0.2; premul[j*3+2]=F[j*3+2]*0.2; if(wcur[j]<0.2) wcur[j]=0.2; }
+    }
+  }
+  return {F, filled};
+}
+function fieldToCanvas(F, lw, lh, w, h){
+  const c=document.createElement("canvas"); c.width=lw; c.height=lh;
+  const x=c.getContext("2d");
+  const im=x.createImageData(lw,lh), d=im.data;
+  for(let j=0;j<lw*lh;j++){ d[j*4]=F[j*3]; d[j*4+1]=F[j*3+1]; d[j*4+2]=F[j*3+2]; d[j*4+3]=255; }
+  x.putImageData(im,0,0);
+  const big=document.createElement("canvas"); big.width=w; big.height=h;
+  const bx=big.getContext("2d",{willReadFrequently:true});
+  bx.imageSmoothingEnabled=true; bx.drawImage(c,0,0,w,h);
+  return bx.getImageData(0,0,w,h).data;
+}
+
+/* ---- 抠图精修: 去污染 + 覆盖率重估, 生成 cutout ---- */
+function buildCutout(){
+  if(!alphaMap || !work) return;
+  const w=work.width, h=work.height, n=w*h;
+  const src=work.getContext("2d").getImageData(0,0,w,h).data;
+  const strength = 0.4 + (+$("#edge").value/100)*1.2;   // 滑块 50 -> 1.0
+  /* 低分辨率颜色场 */
+  const q=4, lw=Math.max(8,Math.round(w/q)), lh=Math.max(8,Math.round(h/q)), ln=lw*lh;
+  const lc=document.createElement("canvas"); lc.width=lw; lc.height=lh;
+  const lx=lc.getContext("2d",{willReadFrequently:true});
+  lx.drawImage(work,0,0,lw,lh);
+  const lcol=lx.getImageData(0,0,lw,lh).data;
+  const lA=new Float32Array(ln), bgm=new Float32Array(ln), fgm=new Float32Array(ln);
+  for(let ly=0;ly<lh;ly++) for(let lxx=0;lxx<lw;lxx++){
+    // 低分辨率 alpha 用块平均
+    let s=0,cnt=0;
+    const x0=Math.floor(lxx*w/lw), x1=Math.max(x0+1,Math.floor((lxx+1)*w/lw));
+    const y0=Math.floor(ly*h/lh), y1=Math.max(y0+1,Math.floor((ly+1)*h/lh));
+    for(let yy=y0;yy<y1;yy++) for(let xx=x0;xx<x1;xx++){ s+=alphaMap[yy*w+xx]; cnt++; }
+    const a=s/cnt, j=ly*lw+lxx;
+    lA[j]=a; bgm[j]=a<0.05?1:0; fgm[j]=a>0.97?1:0;
+  }
+  const Bf=maskedField(lcol,bgm,lw,lh), Ff=maskedField(lcol,fgm,lw,lh);
+  // 全局背景色(兜底)
+  const bgPix=[];
+  for(let j=0;j<ln;j++) if(lA[j]<0.02) bgPix.push(j);
+  const med=c=>{ if(!bgPix.length) return 200; const vs=bgPix.map(j=>lcol[j*4+c]).sort((a,b)=>a-b); return vs[vs.length>>1]; };
+  const glob=[med(0),med(1),med(2)];
+  for(let j=0;j<ln;j++) if(!Bf.filled[j]){ Bf.F[j*3]=glob[0]; Bf.F[j*3+1]=glob[1]; Bf.F[j*3+2]=glob[2]; }
+  for(let j=0;j<ln;j++) if(!Ff.filled[j]){ Ff.F[j*3]=lcol[j*4]; Ff.F[j*3+1]=lcol[j*4+1]; Ff.F[j*3+2]=lcol[j*4+2]; }
+  const Bd=fieldToCanvas(Bf.F,lw,lh,w,h), Fd=fieldToCanvas(Ff.F,lw,lh,w,h);
+  const nearB=blur2(bgm,lw,lh,2);
+  const nearC=document.createElement("canvas"); nearC.width=lw; nearC.height=lh;
+  const nx=nearC.getContext("2d");
+  const nim=nx.createImageData(lw,lh), nd=nim.data;
+  for(let j=0;j<ln;j++){ const v=Math.max(0,Math.min(255,nearB[j]*255)); nd[j*4]=nd[j*4+1]=nd[j*4+2]=v; nd[j*4+3]=255; }
+  nx.putImageData(nim,0,0);
+  const nearBig=document.createElement("canvas"); nearBig.width=w; nearBig.height=h;
+  const nbx=nearBig.getContext("2d",{willReadFrequently:true});
+  nbx.imageSmoothingEnabled=true; nbx.drawImage(nearC,0,0,w,h);
+  const nearD=nbx.getImageData(0,0,w,h).data;
+
+  /* 逐像素: 覆盖率重估(仅近背景、高反差、颜色接近原背景的像素) + 前景色还原 */
+  const Fa=new Float32Array(n*3), Aa=new Float32Array(n);
+  for(let j=0;j<n;j++){
+    const i4=j*4;
+    const cr=src[i4], cg=src[i4+1], cb=src[i4+2];
+    let a=alphaMap[j];
+    const br=Bd[i4], bgc=Bd[i4+1], bb=Bd[i4+2];
+    if(a>0.02 && nearD[i4]>3){
+      const fr=Fd[i4], fg=Fd[i4+1], fb=Fd[i4+2];
+      const dx=fr-br, dy=fg-bgc, dz=fb-bb;
+      const denom=dx*dx+dy*dy+dz*dz, contrast=Math.sqrt(denom);
+      if(contrast>64){
+        const dcb=Math.sqrt((cr-br)*(cr-br)+(cg-bgc)*(cg-bgc)+(cb-bb)*(cb-bb));
+        if(dcb<110){
+          let proj=((cr-br)*dx+(cg-bgc)*dy+(cb-bb)*dz)/Math.max(denom,1e-6);
+          proj=proj<0?0:proj>1?1:proj;
+          let wgt=((110-dcb)/60)*((contrast-64)/60)*strength;
+          wgt=wgt<0?0:wgt>1?1:wgt;
+          a=a*(1-wgt)+Math.min(a,proj)*wgt;
+        }
+      }
+    }
+    Aa[j]=a;
+    if(a>0.03 && a<0.97){
+      const inv=1/Math.max(a,0.03), ia=1-a;
+      Fa[j*3]  =Math.min(255,Math.max(0,(cr -ia*br )*inv));
+      Fa[j*3+1]=Math.min(255,Math.max(0,(cg -ia*bgc)*inv));
+      Fa[j*3+2]=Math.min(255,Math.max(0,(cb -ia*bb )*inv));
+    } else { Fa[j*3]=cr; Fa[j*3+1]=cg; Fa[j*3+2]=cb; }
+  }
+  /* 边缘带内对还原色轻平滑, 压制源图 JPEG 噪声被放大 */
+  const Fc=document.createElement("canvas"); Fc.width=w; Fc.height=h;
+  const fx=Fc.getContext("2d",{willReadFrequently:true});
+  const fim=fx.createImageData(w,h), fd=fim.data;
+  for(let j=0;j<n;j++){ fd[j*4]=Fa[j*3]; fd[j*4+1]=Fa[j*3+1]; fd[j*4+2]=Fa[j*3+2]; fd[j*4+3]=255; }
+  fx.putImageData(fim,0,0);
+  const half=document.createElement("canvas"); half.width=Math.max(1,w>>1); half.height=Math.max(1,h>>1);
+  half.getContext("2d").drawImage(Fc,0,0,half.width,half.height);
+  const back=document.createElement("canvas"); back.width=w; back.height=h;
+  const bx2=back.getContext("2d",{willReadFrequently:true});
+  bx2.imageSmoothingEnabled=true; bx2.drawImage(half,0,0,w,h);
+  const sm=bx2.getImageData(0,0,w,h).data;
+  for(let j=0;j<n;j++){
+    const a=Aa[j];
+    if(a>0.03 && a<0.97 && nearD[j*4]>3){
+      const bw2=0.55, i4=j*4;
+      Fa[j*3]  =Fa[j*3]  *(1-bw2)+sm[i4]  *bw2;
+      Fa[j*3+1]=Fa[j*3+1]*(1-bw2)+sm[i4+1]*bw2;
+      Fa[j*3+2]=Fa[j*3+2]*(1-bw2)+sm[i4+2]*bw2;
+    }
+  }
+  /* 写出 cutout */
+  cutout=document.createElement("canvas"); cutout.width=w; cutout.height=h;
+  const cx2=cutout.getContext("2d");
+  const out=cx2.createImageData(w,h), od=out.data;
+  for(let j=0;j<n;j++){
+    od[j*4]=Fa[j*3]; od[j*4+1]=Fa[j*3+1]; od[j*4+2]=Fa[j*3+2];
+    od[j*4+3]=Math.round(Aa[j]*255);
+  }
+  cx2.putImageData(out,0,0);
+}
+let edgeTimer=null;
+$("#edge").addEventListener("input",()=>{
+  if(!alphaMap) return;
+  clearTimeout(edgeTimer);
+  edgeTimer=setTimeout(()=>{ buildCutout(); draw(); },120);
+});
 
 /* ============ 视图与绘制 ============ */
 function srcRect(){
